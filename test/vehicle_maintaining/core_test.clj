@@ -120,13 +120,33 @@
                (map :type (:services db)) => (has every? core/service-types))))
 
 (facts "check-expense-input"
-       (core/check-expense-input "202605" "200") => {:month "202605" :amount 200}
-       (core/check-expense-input "2026-05" "200") => (contains {:error string?})
-       (core/check-expense-input "202605" "abc")  => (contains {:error string?})
-       (core/check-expense-input "202605" "-5")   => (contains {:error string?})
-       (core/check-expense-input "2026O5" "200")  => (contains {:error string?}))
+       (core/check-expense-input expenses "202605" "200") => {:month "202605" :amount 200}
+       (core/check-expense-input expenses "2026-05" "200") => (contains {:error string?})
+       (core/check-expense-input expenses "202605" "abc")  => (contains {:error string?})
+       (core/check-expense-input expenses "202605" "-5")   => (contains {:error string?})
+       (core/check-expense-input expenses "2026O5" "200")  => (contains {:error string?})
+       (fact "mesec koji vec postoji se odbija"
+             (core/check-expense-input expenses "202511" "10")
+             => {:error "trosak za 202511 vec postoji"}))
 
-;;vehicle-maintaining % lein midje
-;;WARNING: any? already refers to: #'clojure.core/any? in namespace: leiningen.midje, being replaced by: #'leiningen.midje/any?
-;;nil
-;;All checks (48) succeeded.
+(facts "add-expense-input"
+       (fact "ispravno: novi db + poruka"
+             (let [{:keys [db message]} (core/add-expense-input sample-db "202602" "70")]
+               (count (:expenses db)) => 4
+               message => "trosak dodat. ukupno: 250"))
+       (fact "neispravno: isti db, poruka o gresci"
+             (let [{:keys [db message]} (core/add-expense-input sample-db "202511" "10")]
+               db => sample-db
+               message => (contains "greska"))))
+
+(facts "izvestaji"
+       (first (core/summary-lines sample-db)) => "Vozilo: Toyota Corolla (2015)"
+       (core/summary-lines sample-db) => (contains ["Predjeno km: 10000"])
+       (core/expenses-lines sample-db)
+       => ["2025: 150" "2026: 30" "Top 3:" "  202511 100" "  202512 50" "  202601 30"]
+       (count (core/services-lines sample-db)) => 4
+       (core/expense-years expenses) => ["2025" "2026"])
+
+(fact "svaka opcija iz reports vraca vektor stringova"
+      (doseq [[_ f] core/reports]
+        (f sample-db) => (has every? string?)))
