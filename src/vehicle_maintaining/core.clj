@@ -3,7 +3,15 @@
                [clojure.string :as str])
      (:gen-class))
 
-(def service-types #{:small :big :battery :braking-system :tires})
+(def maintenance-rules
+  [{:service :small          :every-km 10000 :every-months 12}
+   {:service :big            :every-km 150000 :every-months 120}
+   {:service :tires          :every-km 35000 :every-months 36}
+   {:service :braking-system :every-km 25000}
+   {:service :battery        :every-km 250000 :every-months 180}])
+
+(def service-types
+  (set (map :service maintenance-rules)))
 
 (defn element->map
      [element]
@@ -132,12 +140,6 @@
 (defn types-services [services t]
      (filter (partial service-type? t) services))
 
-(def small-service-interval 10000)
-
-(defn next-small [services t interval]
-     (let [last-km (:km (last-service (types-services services t)))]
-          (rest (iterate #(+ % interval) last-km))))
-
 (defn summary-lines [{:keys [vehicle expenses services] :as db}]
   (let [{:keys [type km]} (last-service services)]
     [(str "Vozilo: " (vehicle-label vehicle))
@@ -167,13 +169,6 @@
          (for [{:keys [month amount]} (top-expenses expenses 3)]
            (str "  " month " " amount)))))
 
-(defn next-service-lines [db]
-  (let [nexts   (take 3 (next-small (:services db) :small small-service-interval))
-        current (current-km (all-kms db))]
-    [(str "Na km: " (str/join ", " nexts))
-     (str "Preostalo do prvog: " (- (first nexts) current) " km")]))
-
-
 (defn check-expense-input [expenses month amount-str]
   (let [amount (parse-long amount-str)]
     (cond
@@ -191,15 +186,56 @@
         {:db      db2
          :message (str "trosak dodat. ukupno: " (total-expenses (:expenses db2)))}))))
 
+(def last-km-of-type
+  (comp :km last-service types-services))
+
+(defn classify [remaining]
+  (cond
+    (neg? remaining)   :overdue
+    (< remaining 1000) :soon
+    :else              :ok))
+
+(defn rule-status
+  [current {:keys [service every-km]} services]
+  (if-let [last-km (last-km-of-type services service)]
+    (let [next-km   (+ last-km every-km)
+          remaining (- next-km current)]
+      {:service service :last-km last-km :next-km next-km
+       :remaining remaining :status (classify remaining)})
+    {:service service :status :never-done}))
+
+(defn maintenance-status [db rules]
+  (let [current (current-km (all-kms db))]
+    (map #(rule-status current % (:services db)) rules)))
+
+(def urgent? (comp #{:overdue :soon} :status))
+
+(defn due-services
+  [db rules]
+  (filter urgent? (maintenance-status db rules)))
+
+(def status-labels {:ok "OK" :soon "USKORO" :overdue "KASNI"})
+
+(defn status-line [{:keys [service status next-km remaining]}]
+  (if (= status :never-done)
+    (format "%-15s nema podatka o servisu" (name service))
+    (format "%-15s sledeci na %7d km (jos %6d km)  %s"
+            (name service) next-km remaining (status-labels status))))
+
+(defn maintenance-lines [db]
+  (let [statuses (maintenance-status db maintenance-rules)]
+    (conj (mapv status-line statuses)
+          (str "Hitno: " (count (filter urgent? statuses))))))
+
 (def menu-lines
   ["" "1) Pregled" "2) Servisi" "3) Troskovi" "4) Dodaj trosak"
-   "5) Sledeci mali servis" "0) Izlaz"])
+   "5) Odrzavanje" "0) Izlaz"])
 
 (def reports
   {"1" summary-lines
    "2" services-lines
    "3" expenses-lines
-   "5" next-service-lines})
+   "5" maintenance-lines})
 
 (defn print-lines! [lines]
   (run! println lines))
@@ -228,3 +264,17 @@
 
 (defn -main [& args]
   (run-menu! (load-db "app-data")))
+
+;1) Pregled
+;2) Servisi
+;3) Troskovi
+;4) Dodaj trosak
+;5) Odrzavanje
+;0) Izlaz
+;izbor: 5
+;small           sledeci na  161000 km (jos  10000 km)  OK
+;big             nema podatka o servisu
+;tires           sledeci na  174000 km (jos  23000 km)  OK
+;braking-system  sledeci na  169000 km (jos  18000 km)  OK
+;battery         sledeci na  399000 km (jos 248000 km)  OK
+;Hitno: 0
