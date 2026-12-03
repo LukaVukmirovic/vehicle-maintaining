@@ -1,0 +1,87 @@
+(ns vehicle-maintaining.domain
+  "Ciste funkcije domena: vozilo, kilometraza, troskovi, servisi."
+  (:require [clojure.string :as str]))
+
+(defn vehicle-label [{:keys [brand model year]}]
+     (str brand " " model " (" year ")"))
+
+(defn current-km
+     [kms]
+     (reduce max 0 kms))
+
+(defn all-kms
+     [{:keys [km services]}]
+     (concat (map :km km) (map :km services)))
+
+(defn km-driven
+     [{:keys [vehicle] :as db}]
+     (- (current-km (all-kms db)) (:start-km vehicle)))
+
+(defn total-expenses [expenses]
+     (reduce + 0 (map :amount expenses)))
+
+(defn next-id [coll]
+     (inc (reduce max 0 (map :id coll))))
+
+(defn average-expense [expenses]
+     (if (empty? expenses)
+          0
+          (/ (total-expenses expenses) (count expenses))))
+
+(defn add-service
+     ([db service] (add-service db service nil))
+     ([db service note]
+      (let [with-id (assoc service :id (next-id (:services db)))
+            with-note (if note (assoc with-id :note note) with-id)]
+           (update db :services conj with-note))))
+
+(defn add-expense
+     [db month amount]
+     (update db :expenses conj {:id (next-id (:expenses db))
+                                :month month
+                                :amount amount}))
+
+(defn last-service [services]
+     (last (sort-by :km services)))
+
+(defn top-expenses [expenses n]
+     (->> expenses
+          (sort-by :amount >)
+          (take n)))
+
+(defn year-expenses [expenses year]
+     (filter #(str/starts-with? (:month %) year) expenses))
+
+(defn had-service? [services t]
+                   (boolean (some #(= t (:type %)) services)))
+
+(defn total-service-cost [services]
+     (apply + (map #(:cost % 0) services)))
+
+(defn total-cost [{:keys [expenses services]}]
+     (+ (total-expenses expenses) (total-service-cost services)))
+
+(defn service-type? [t service]
+     (= t (:type service)))
+
+(def small-service? (partial service-type? :small))
+
+(defn types-services [services t]
+     (filter (partial service-type? t) services))
+
+(defn check-expense-input [expenses month amount-str]
+  (let [amount (parse-long amount-str)]
+    (cond
+      (not (re-matches #"\d{6}" month))     {:error "format mora biti YYYYMM"}
+      (some #(= month (:month %)) expenses) {:error (str "trosak za " month " vec postoji")}
+      (nil? amount)                         {:error "mora biti ceo broj"}
+      (neg? amount)                         {:error "ne sme biti negativna vrednost"}
+      :else                                 {:month month :amount amount})))
+
+(defn add-expense-input [db month amount-str]
+  (let [result (check-expense-input (:expenses db) month amount-str)]
+    (if-let [error (:error result)]
+      {:db db :message (str "greska: " error)}
+      (let [db2 (add-expense db (:month result) (:amount result))]
+        {:db      db2
+         :message (str "trosak dodat. ukupno: " (total-expenses (:expenses db2)))}))))
