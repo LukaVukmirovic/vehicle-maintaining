@@ -1,5 +1,4 @@
 (ns vehicle-maintaining.loader
-  "Ucitavanje podataka iz XML i CSV fajlova u db mapu."
   (:require [clojure.xml :as xml]
             [clojure.string :as str]))
 

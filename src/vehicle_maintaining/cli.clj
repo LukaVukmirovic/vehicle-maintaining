@@ -1,19 +1,17 @@
 (ns vehicle-maintaining.cli
-  "Meni, tastatura i ekran. Sve funkcije sa side effect-om imaju !."
   (:require [clojure.string :as str]
-            [vehicle-maintaining.domain :refer [add-expense-input]]
-            [vehicle-maintaining.report
-             :refer [summary-lines services-lines expenses-lines maintenance-lines]]))
+            [vehicle-maintaining.domain :as domain]
+            [vehicle-maintaining.report :as report]))
 
 (def menu-lines
   ["" "1) Pregled" "2) Servisi" "3) Troskovi" "4) Dodaj trosak"
    "5) Odrzavanje" "0) Izlaz"])
 
 (def reports
-  {"1" summary-lines
-   "2" services-lines
-   "3" expenses-lines
-   "5" maintenance-lines})
+  {"1" report/summary-lines
+   "2" report/services-lines
+   "3" report/expenses-lines
+   "5" report/maintenance-lines})
 
 (defn print-lines! [lines]
   (run! println lines))
@@ -24,7 +22,7 @@
   (str/trim (or (read-line) "0")))
 
 (defn input-add-expense! [db]
-  (let [result (add-expense-input db (prompt! "mesec (yyyymm): ") (prompt! "iznos: "))]
+  (let [result (domain/add-expense-input db (prompt! "mesec (yyyymm): ") (prompt! "iznos: "))]
     (println (:message result))
     (:db result)))
 
@@ -33,7 +31,7 @@
     (print-lines! menu-lines)
     (let [choice (prompt! "izbor: ")]
       (cond
-        (= choice "0")             (println "Exit")
+        (= choice "0") (do (println "Exit") db)
         (= choice "4")             (recur (input-add-expense! db))
         (contains? reports choice) (do (print-lines! ((get reports choice) db))
                                        (recur db))

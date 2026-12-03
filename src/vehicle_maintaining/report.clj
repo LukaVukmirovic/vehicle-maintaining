@@ -1,5 +1,4 @@
 (ns vehicle-maintaining.report
-  "Ciste funkcije koje od db prave redove teksta za izvestaje."
   (:require [clojure.string :as str]
             [vehicle-maintaining.domain
              :refer [vehicle-label km-driven total-expenses average-expense

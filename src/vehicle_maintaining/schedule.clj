@@ -1,5 +1,4 @@
 (ns vehicle-maintaining.schedule
-  "Pravila odrzavanja i racunanje sta je dospelo."
   (:require [vehicle-maintaining.domain
              :refer [last-service types-services current-km all-kms]]))
 

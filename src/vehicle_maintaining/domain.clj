@@ -1,5 +1,4 @@
 (ns vehicle-maintaining.domain
-  "Ciste funkcije domena: vozilo, kilometraza, troskovi, servisi."
   (:require [clojure.string :as str]))
 
 (defn vehicle-label [{:keys [brand model year]}]
