@@ -84,3 +84,36 @@
       (let [db2 (add-expense db (:month result) (:amount result))]
         {:db      db2
          :message (str "trosak dodat. ukupno: " (total-expenses (:expenses db2)))}))))
+
+(defn check-service-input
+  [allowed-types {:keys [type km date cost parts]}]
+  (let [service-type (keyword type)
+        km-num       (parse-long km)
+        cost-num     (when-not (str/blank? cost) (parse-long cost))]
+    (cond
+      (not (contains? allowed-types service-type))
+      {:error (str "nepoznat tip, dozvoljeni: " (str/join ", " (map name (sort allowed-types))))}
+
+      (nil? km-num)                        {:error "kilometraza mora biti ceo broj"}
+      (not (pos? km-num))                  {:error "kilometraza mora biti veca od 0"}
+      (not (re-matches #"\d{8}" date))     {:error "datum mora biti YYYYMMDD"}
+      (and (not (str/blank? cost)) (nil? cost-num))
+      {:error "cena mora biti ceo broj ili prazno"}
+      (and cost-num (neg? cost-num))       {:error "cena ne sme biti negativna"}
+
+      :else
+      (cond-> {:type service-type :km km-num :date date}
+              cost-num                   (assoc :cost cost-num)
+              (not (str/blank? parts))   (assoc :parts (mapv str/trim (str/split parts #",")))))))
+
+(defn add-service-input
+  "Čista: vraća {:db novi-ili-stari-db :message tekst}."
+  [db allowed-types input]
+  (let [result (check-service-input allowed-types input)]
+    (if-let [error (:error result)]
+      {:db db :message (str "greska: " error)}
+      (let [db2     (add-service db result)
+            service (last (:services db2))]
+        {:db      db2
+         :message (str "servis dodat: #" (:id service) " " (name (:type service))
+                       " na " (:km service) " km")}))))
