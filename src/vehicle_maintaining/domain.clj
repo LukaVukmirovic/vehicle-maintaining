@@ -1,5 +1,6 @@
 (ns vehicle-maintaining.domain
-  (:require [clojure.string :as str]))
+  (:require [clojure.string :as str]
+            [vehicle-maintaining.macros :refer [if-valid]]))
 
 (defn vehicle-label [{:keys [brand model year]}]
      (str brand " " model " (" year ")"))
@@ -78,12 +79,11 @@
       :else                                 {:month month :amount amount})))
 
 (defn add-expense-input [db month amount-str]
-  (let [result (check-expense-input (:expenses db) month amount-str)]
-    (if-let [error (:error result)]
-      {:db db :message (str "greska: " error)}
-      (let [db2 (add-expense db (:month result) (:amount result))]
-        {:db      db2
-         :message (str "trosak dodat. ukupno: " (total-expenses (:expenses db2)))}))))
+  (if-valid [result (check-expense-input (:expenses db) month amount-str)] error
+    (let [db2 (add-expense db (:month result) (:amount result))]
+      {:db      db2
+       :message (str "trosak dodat. ukupno: " (total-expenses (:expenses db2)))})
+    {:db db :message (str "greska: " error)}))
 
 (defn check-service-input
   [allowed-types {:keys [type km date cost parts]}]
@@ -106,14 +106,11 @@
               cost-num                   (assoc :cost cost-num)
               (not (str/blank? parts))   (assoc :parts (mapv str/trim (str/split parts #",")))))))
 
-(defn add-service-input
-  "Čista: vraća {:db novi-ili-stari-db :message tekst}."
-  [db allowed-types input]
-  (let [result (check-service-input allowed-types input)]
-    (if-let [error (:error result)]
-      {:db db :message (str "greska: " error)}
-      (let [db2     (add-service db result)
-            service (last (:services db2))]
-        {:db      db2
-         :message (str "servis dodat: #" (:id service) " " (name (:type service))
-                       " na " (:km service) " km")}))))
+(defn add-service-input [db allowed-types input]
+  (if-valid [result (check-service-input allowed-types input)] error
+    (let [db2     (add-service db result)
+          service (last (:services db2))]
+      {:db      db2
+       :message (str "servis dodat: #" (:id service) " " (name (:type service))
+                     " na " (:km service) " km")})
+    {:db db :message (str "greska: " error)}))

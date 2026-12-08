@@ -1,13 +1,29 @@
 (ns vehicle-maintaining.schedule
-  (:require [vehicle-maintaining.domain
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [vehicle-maintaining.domain
              :refer [last-service types-services current-km all-kms]]))
 
-(def maintenance-rules
-  [{:service :small          :every-km 10000 :every-months 12}
-   {:service :big            :every-km 150000 :every-months 120}
-   {:service :tires          :every-km 35000 :every-months 36}
-   {:service :braking-system :every-km 25000}
-   {:service :battery        :every-km 250000 :every-months 180}])
+(defn valid-rule?
+  [{:keys [service every-km]}]
+  (and (keyword? service)
+       (int? every-km)
+       (pos? every-km)))
+
+(defn validate-rules
+  [rules]
+  (let [invalid (remove valid-rule? rules)]
+    (if (empty? invalid)
+      rules
+      (throw (ex-info "Neispravna pravila odrzavanja" {:invalid (vec invalid)})))))
+
+(defn load-rules
+  [resource-name]
+  (if-let [resource (io/resource resource-name)]
+    (validate-rules (edn/read-string (slurp resource)))
+    (throw (ex-info "Nije pronadjen fajl sa pravilima" {:resource resource-name}))))
+
+(def maintenance-rules (load-rules "rules.edn"))
 
 (def service-types
   (set (map :service maintenance-rules)))

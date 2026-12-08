@@ -1,0 +1,6 @@
+;pravila odrzavanja za Toyota Corolla
+[{:service :small          :every-km 10000  :every-months 12}
+ {:service :big            :every-km 150000 :every-months 120}
+ {:service :tires          :every-km 35000  :every-months 36}
+ {:service :braking-system :every-km 25000}
+ {:service :battery        :every-km 250000 :every-months 180}]
