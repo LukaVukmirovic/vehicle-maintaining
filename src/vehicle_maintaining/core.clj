@@ -1,7 +1,8 @@
 (ns vehicle-maintaining.core
   (:require [vehicle-maintaining.loader :as loader]
             [vehicle-maintaining.storage :as storage]
-            [vehicle-maintaining.cli :as cli])
+            [vehicle-maintaining.cli :as cli]
+            [vehicle-maintaining.domain :as domain])
   (:gen-class))
 
 (def data-file "data/db.edn")
@@ -16,6 +17,7 @@
         (loader/load-db "app-data"))))
 
 (defn -main [& args]
-  (let [final-db (cli/run-menu! (initial-db))]
-    (storage/save-db! data-file final-db)
-    (println "Sacuvano u" data-file)))
+  (let [db-atom (atom (initial-db))]
+    (set-validator! db-atom domain/valid-db?)
+    (storage/auto-save! db-atom data-file)
+    (cli/run-menu! db-atom)))

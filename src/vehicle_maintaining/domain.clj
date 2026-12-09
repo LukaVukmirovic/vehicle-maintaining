@@ -114,3 +114,14 @@
        :message (str "servis dodat: #" (:id service) " " (name (:type service))
                      " na " (:km service) " km")})
     {:db db :message (str "greska: " error)}))
+
+(defn unique-ids?  [coll]
+  (or (empty? coll) (apply distinct? (map :id coll))))
+
+(defn valid-db? [{:keys [km services expenses]}]
+  (and (every? (comp pos-int? :km) km)
+       (every? (comp pos-int? :km) services)
+       (every? (comp nat-int? :amount) expenses)
+       (unique-ids? km)
+       (unique-ids? services)
+       (unique-ids? expenses)))

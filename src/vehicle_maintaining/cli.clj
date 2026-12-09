@@ -22,33 +22,36 @@
   (flush)
   (str/trim (or (read-line) "0")))
 
-(defn input-add-expense! [db]
-  (let [result (domain/add-expense-input db (prompt! "mesec (yyyymm): ") (prompt! "iznos: "))]
-    (println (:message result))
-    (:db result)))
+(defn apply-input! [db-atom f & args]
+  (let [[old _] (swap-vals! db-atom #(:db (apply f % args)))]
+    (println (:message (apply f old args)))))
 
-(defn input-add-service! [db]
+(defn input-add-expense! [db-atom]
+  (apply-input! db-atom domain/add-expense-input
+                (prompt! "mesec (yyyymm): ")
+                (prompt! "iznos: ")))
+
+(defn input-add-service! [db-atom]
   (println "tipovi:" (str/join ", " (map name (sort schedule/service-types))))
   (let [service-type (prompt! "tip: ")
         km           (prompt! "kilometraza: ")
         date         (prompt! "datum (yyyymmdd): ")
         cost         (prompt! "cena (enter = prazno): ")
-        parts        (prompt! "delovi, odvojeni zarezom (enter = prazno): ")
-        result       (domain/add-service-input db schedule/service-types
-                                               {:type service-type :km km :date date
-                                                :cost cost :parts parts})]
-    (println (:message result))
-    (:db result)))
+        parts        (prompt! "delovi, odvojeni zarezom (enter = prazno): ")]
+    (apply-input! db-atom domain/add-service-input schedule/service-types
+                  {:type service-type :km km :date date :cost cost :parts parts})))
 
-(defn run-menu! [initial-db]
-  (loop [db initial-db]
+
+(defn run-menu! [db-atom]
+  (loop []
     (print-lines! menu-lines)
     (let [choice (prompt! "izbor: ")]
       (cond
-        (= choice "0") (do (println "Exit") db)
-        (= choice "4")             (recur (input-add-expense! db))
-        (= choice "6") (recur (input-add-service! db))
-        (contains? reports choice) (do (print-lines! ((get reports choice) db))
-                                       (recur db))
-        :else                      (do (println "nepoznata opcija")
-                                       (recur db))))))
+        (= choice "0")             (println "Exit")
+        (= choice "4")             (do (input-add-expense! db-atom) (recur))
+        (= choice "6")             (do (input-add-service! db-atom) (recur))
+        (contains? reports choice) (do (print-lines! ((get reports choice) @db-atom))
+                                       (recur))
+        :else                      (do (println "nepoznata opcija") (recur))))))
+
+

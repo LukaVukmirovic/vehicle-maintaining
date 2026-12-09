@@ -14,3 +14,9 @@
 (defn load-db-file
   [path]
   (edn/read-string (slurp path)))
+
+(defn auto-save! [db-atom path]
+  (add-watch db-atom :auto-save
+             (fn [_key _atom old new]
+                  (when (not= old new)
+                    (save-db! path-new)))))
