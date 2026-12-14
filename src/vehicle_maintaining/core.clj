@@ -24,3 +24,25 @@
     (if (= (first args) "api")
        (api/start-server! db-atom 3000)
        (cli/run-menu! db-atom))))
+
+;;curl -i -X POST http://localhost:3000/services \
+;;  -H "Content-Type: application/json" \
+;;  -d '{"type":"small","date":"20260701"}'
+;;HTTP/1.1 400 Bad Request
+;;Server: Jetty(12.1.14)
+;;Date: Thu, 10 Dec 2026 14:21:06 GMT
+;;Content-Type: application/json;charset=utf-8
+;;Content-Length: 50
+;;
+;;{"error":"greska: kilometraza mora biti ceo broj"}%
+
+;;curl -i -X POST http://localhost:3000/services \
+;;  -H "Content-Type: application/json" \
+;;  -d '{"type":"small","km":161000,"date":"20260701","cost":95,"parts":["ulje","filter ulja"]}'
+;;HTTP/1.1 201 Created
+;;Server: Jetty(12.1.14)
+;;Date: Thu, 10 Dec 2026 14:24:16 GMT
+;;Content-Type: application/json;charset=utf-8
+;;Content-Length: 49
+;;
+;;{"message":"servis dodat: #6 small na 161000 km"}%

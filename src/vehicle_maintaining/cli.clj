@@ -2,7 +2,8 @@
   (:require [clojure.string :as str]
             [vehicle-maintaining.domain :as domain]
             [vehicle-maintaining.report :as report]
-            [vehicle-maintaining.schedule :as schedule]))
+            [vehicle-maintaining.schedule :as schedule]
+            [vehicle-maintaining.state :as state]))
 
 (def menu-lines
   ["" "1) Pregled" "2) Servisi" "3) Troskovi" "4) Dodaj trosak"
@@ -23,8 +24,7 @@
   (str/trim (or (read-line) "0")))
 
 (defn apply-input! [db-atom f & args]
-  (let [[old _] (swap-vals! db-atom #(:db (apply f % args)))]
-    (println (:message (apply f old args)))))
+  (println (:message (apply state/apply-input! db-atom f args))))
 
 (defn input-add-expense! [db-atom]
   (apply-input! db-atom domain/add-expense-input

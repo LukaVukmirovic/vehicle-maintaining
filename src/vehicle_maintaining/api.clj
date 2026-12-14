@@ -1,11 +1,13 @@
 (ns vehicle-maintaining.api
-  (:require [compojure.core :refer [routes GET]]
+  (:require [compojure.core :refer [routes GET POST]]
             [compojure.route :as route]
             [ring.adapter.jetty :refer [run-jetty]]
             [ring.middleware.json :refer [wrap-json-body wrap-json-response]]
-            [ring.util.response :refer [response]]
+            [ring.util.response :refer [response status]]
             [vehicle-maintaining.domain :as domain]
-            [vehicle-maintaining.schedule :as schedule]))
+            [vehicle-maintaining.schedule :as schedule]
+            [vehicle-maintaining.state :as state]
+            [clojure.string :as str]))
 
 (defn summary [{:keys [vehicle expenses services] :as db}]
   {
@@ -16,12 +18,35 @@
    :total-cost (domain/total-cost db)
    })
 
+(defn ->input-string [v]
+  (cond
+    (nil? v)        ""
+    (sequential? v) (str/join "," v)
+    :else           (str v)))
+
+(defn body->input [body fields]
+  (into {} (for [k fields] [k (->input-string (get body k))])))
+
+(defn input-response [{:keys [changed? message]}]
+  (if changed?
+    (-> (response {:message message}) (status 201))
+    (-> (response {:error message}) (status 400))))
+
 (defn app-routes [db-atom]
   (routes
     (GET "/summary" [] (response (summary @db-atom)))
     (GET "/services" [] (response (:services @db-atom)))
     (GET "/expenses" [] (response (:expenses @db-atom)))
     (GET "/maintenance" [] (response (vec (schedule/maintenance-status @db-atom schedule/maintenance-rules))))
+    (POST "/expenses" {body :body}
+      (let [{:keys [month amount]} (body->input body [:month :amount])]
+        (input-response
+          (state/apply-input! db-atom domain/add-expense-input month amount))))
+
+    (POST "/services" {body :body}
+      (input-response
+        (state/apply-input! db-atom domain/add-service-input schedule/service-types
+                            (body->input body [:type :km :date :cost :parts]))))
     (route/not-found {:error "nema rute"})
     ))
 
