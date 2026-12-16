@@ -1,6 +1,7 @@
 (ns vehicle-maintaining.domain
   (:require [clojure.string :as str]
-            [vehicle-maintaining.macros :refer [if-valid]]))
+            [vehicle-maintaining.macros :refer [if-valid]]
+            [vehicle-maintaining.dates :as dates]))
 
 (defn vehicle-label [{:keys [brand model year]}]
      (str brand " " model " (" year ")"))
@@ -72,7 +73,7 @@
 (defn check-expense-input [expenses month amount-str]
   (let [amount (parse-long amount-str)]
     (cond
-      (not (re-matches #"\d{6}" month))     {:error "format mora biti YYYYMM"}
+      (not (dates/valid-month? month))      {:error "mesec mora biti ispravan, YYYYMM"}
       (some #(= month (:month %)) expenses) {:error (str "trosak za " month " vec postoji")}
       (nil? amount)                         {:error "mora biti ceo broj"}
       (neg? amount)                         {:error "ne sme biti negativna vrednost"}
@@ -96,7 +97,7 @@
 
       (nil? km-num)                        {:error "kilometraza mora biti ceo broj"}
       (not (pos? km-num))                  {:error "kilometraza mora biti veca od 0"}
-      (not (re-matches #"\d{8}" date))     {:error "datum mora biti YYYYMMDD"}
+      (not (dates/valid-date? date))       {:error "datum mora biti ispravan, YYYYMMDD"}
       (and (not (str/blank? cost)) (nil? cost-num))
       {:error "cena mora biti ceo broj ili prazno"}
       (and cost-num (neg? cost-num))       {:error "cena ne sme biti negativna"}

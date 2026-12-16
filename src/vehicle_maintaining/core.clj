@@ -21,9 +21,15 @@
   (let [db-atom (atom (initial-db))]
     (set-validator! db-atom domain/valid-db?)
     (storage/auto-save! db-atom data-file)
-    (if (= (first args) "api")
-       (api/start-server! db-atom 3000)
-       (cli/run-menu! db-atom))))
+    (case (first args)
+      "api" (api/start-server! db-atom 3000 true)
+      "cli" (cli/run-menu! db-atom)
+      (let [server (api/start-server! db-atom 3000 false)]
+        (try
+          (cli/run-menu! db-atom)
+          (finally
+            (.stop server)
+            (println "API zaustavljen")))))))
 
 ;;curl -i -X POST http://localhost:3000/services \
 ;;  -H "Content-Type: application/json" \

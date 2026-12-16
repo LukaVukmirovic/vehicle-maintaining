@@ -55,6 +55,6 @@
       (wrap-json-body {:keywords? true})
       wrap-json-response))
 
-(defn start-server! [db-atom port]
+(defn start-server! [db-atom port join?]
   (println (str "http://localhost:" port))
-  (run-jetty (handler db-atom) {:port port :join? true}))
+  (run-jetty (handler db-atom) {:port port :join? join?}))

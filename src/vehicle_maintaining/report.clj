@@ -38,11 +38,13 @@
 
 (def status-labels {:ok "OK" :soon "USKORO" :overdue "KASNI"})
 
-(defn status-line [{:keys [service status next-km remaining]}]
+(defn status-line [{:keys [service status next-km remaining due-date days-left]}]
   (if (= status :never-done)
     (format "%-15s nema podatka o servisu" (name service))
-    (format "%-15s sledeci na %7d km (jos %6d km)  %s"
-            (name service) next-km remaining (status-labels status))))
+    (format "%-15s sledeci na %7d km (jos %6d km)%s  %s"
+            (name service) next-km remaining
+            (if due-date (format ", rok %s (%d dana)" due-date days-left) "")
+            (status-labels status))))
 
 (defn maintenance-lines [db]
   (let [statuses (maintenance-status db maintenance-rules)]
