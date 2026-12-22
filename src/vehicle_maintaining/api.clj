@@ -16,6 +16,7 @@
    :expenses (domain/total-expenses expenses)
    :service-cost (domain/total-service-cost services)
    :total-cost (domain/total-cost db)
+   :cost-per-km (some-> (domain/cost-per-km db) double)
    })
 
 (defn ->input-string [v]
@@ -37,12 +38,13 @@
     (GET "/summary" [] (response (summary @db-atom)))
     (GET "/services" [] (response (:services @db-atom)))
     (GET "/expenses" [] (response (:expenses @db-atom)))
+    (GET "/maintenance/due" []
+      (response (vec (schedule/due-services @db-atom schedule/maintenance-rules))))
     (GET "/maintenance" [] (response (vec (schedule/maintenance-status @db-atom schedule/maintenance-rules))))
     (POST "/expenses" {body :body}
       (let [{:keys [month amount]} (body->input body [:month :amount])]
         (input-response
           (state/apply-input! db-atom domain/add-expense-input month amount))))
-
     (POST "/services" {body :body}
       (input-response
         (state/apply-input! db-atom domain/add-service-input schedule/service-types

@@ -1,6 +1,7 @@
 (ns vehicle-maintaining.schedule
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
+            [vehicle-maintaining.dates :as dates]
             [vehicle-maintaining.domain
              :refer [last-service types-services current-km all-kms]]))
 

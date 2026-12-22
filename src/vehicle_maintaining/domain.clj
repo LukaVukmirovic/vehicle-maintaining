@@ -53,9 +53,6 @@
 (defn year-expenses [expenses year]
      (filter #(str/starts-with? (:month %) year) expenses))
 
-(defn had-service? [services t]
-                   (boolean (some #(= t (:type %)) services)))
-
 (defn total-service-cost [services]
      (apply + (map #(:cost % 0) services)))
 
@@ -126,3 +123,29 @@
        (unique-ids? km)
        (unique-ids? services)
        (unique-ids? expenses)))
+
+(defn cost-per-km [db]
+  (let [km (km-driven db)]
+    (when (pos? km)
+      (/ (total-cost db) km))))
+
+(defn year-of [date-str]
+  (parse-long (subs date-str 0 4)))
+
+(defn km-until-year [db year]
+  (->> (concat (:km db) (:services db))
+       (filter #(<= (year-of (:date %)) year))
+       (map :km)
+       (reduce max (get-in db [:vehicle :start-km]))))
+
+(defn km-in-year [db year]
+  (- (km-until-year db year) (km-until-year db (dec year))))
+
+(defn cost-in-year [db year]
+  (+ (total-expenses (year-expenses (:expenses db) (str year)))
+     (total-service-cost (filter #(= year (year-of (:date %))) (:services db)))))
+
+(defn cost-per-km-in-year [db year]
+  (let [km (km-in-year db year)]
+    (when (pos? km)
+      (/ (cost-in-year db year) km))))

@@ -35,8 +35,6 @@
 (facts "upiti nad servisima"
        (domain/last-service services) => (contains {:id 3})
        (map :id (domain/types-services services :small)) => (just [1 3])
-       (domain/had-service? services :tires) => true
-       (domain/had-service? services :battery) => false
        (domain/small-service? (first services)) => truthy
        (filter (complement domain/small-service?) services)
        => (just [(contains {:type :tires})]))

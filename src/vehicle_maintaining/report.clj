@@ -3,18 +3,10 @@
             [vehicle-maintaining.domain
              :refer [vehicle-label km-driven total-expenses average-expense
                      last-service total-service-cost types-services
-                     small-service? year-expenses top-expenses]]
+                     small-service? year-expenses top-expenses cost-per-km cost-per-km-in-year]]
             [vehicle-maintaining.schedule
-             :refer [maintenance-rules maintenance-status urgent?]]))
+             :refer [maintenance-rules maintenance-status urgent? due-services]]))
 
-(defn summary-lines [{:keys [vehicle expenses services] :as db}]
-  (let [{:keys [type km]} (last-service services)]
-    [(str "Vozilo: " (vehicle-label vehicle))
-     (str "Predjeno km: " (km-driven db))
-     (str "Ukupni troskovi: " (total-expenses expenses))
-     (str "Prosecan mesecni trosak: " (format "%.2f" (double (average-expense expenses))))
-     (str "Poslednji servis: " type " " km " km")
-     (str "Troskovi servisa: " (total-service-cost services))]))
 
 (defn service-line [{:keys [id type km date cost parts]}]
   (format "%2d  %-15s %7d km  %s  %5s  %s"
@@ -27,6 +19,25 @@
 
 (defn expense-years [expenses]
   (sort (distinct (map #(subs (:month %) 0 4) expenses))))
+
+(defn format-per-km [x]
+  (if x (format "%.2f" (double x)) "-"))
+
+(defn per-km-lines [db]
+  (cons (str "Trosak po km: " (format-per-km (cost-per-km db)))
+        (for [y (expense-years (:expenses db))]
+          (str "  " y ": " (format-per-km (cost-per-km-in-year db (parse-long y)))))))
+
+(defn summary-lines [{:keys [vehicle expenses services] :as db}]
+  (let [{:keys [type km]} (last-service services)]
+    (into [(str "Vozilo: " (vehicle-label vehicle))
+           (str "Predjeno km: " (km-driven db))
+           (str "Ukupni troskovi: " (total-expenses expenses))
+           (str "Prosecan mesecni trosak: " (format "%.2f" (double (average-expense expenses))))
+           (str "Poslednji servis: " type " " km " km")
+           (str "Troskovi servisa: " (total-service-cost services))]
+          (per-km-lines db))))
+
 
 (defn expenses-lines [{:keys [expenses]}]
   (vec (concat
@@ -45,6 +56,13 @@
             (name service) next-km remaining
             (if due-date (format ", rok %s (%d dana)" due-date days-left) "")
             (status-labels status))))
+
+(defn warning-lines [db]
+  (let [due (due-services db maintenance-rules)]
+    (when (seq due)
+      [(str "Paznja: "
+            (str/join ", " (for [{:keys [service status]} due]
+                             (str (name service) " " (status-labels status)))))])))
 
 (defn maintenance-lines [db]
   (let [statuses (maintenance-status db maintenance-rules)]
