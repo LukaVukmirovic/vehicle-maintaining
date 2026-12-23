@@ -38,9 +38,21 @@
            (str "Troskovi servisa: " (total-service-cost services))]
           (per-km-lines db))))
 
+(defn bar [value max-value width]
+  (let [n (if (pos? max-value)
+            (Math/round (double (* width (/ value max-value))))
+            0)]
+    (apply str (repeat n "\u2588"))))
 
-(defn expenses-lines [{:keys [expenses]}]
+(defn expenses-chart-lines [{:keys [expenses]}]
+  (let [biggest (reduce max 0 (map :amount expenses))]
+    (for [{:keys [month amount]} (sort-by :month expenses)]
+      (format "%s %-30s %d" month (bar amount biggest 30) amount))))
+
+(defn expenses-lines [{:keys [expenses] :as db}]
   (vec (concat
+         (expenses-chart-lines db)
+         [""]
          (for [year (expense-years expenses)]
            (str year ": " (total-expenses (year-expenses expenses year))))
          ["Top 3:"]

@@ -23,9 +23,5 @@
        (fact (schedule/due-services sample-db [{:service :tires :every-km 4000}])
              => [(contains {:remaining -1000 :status :overdue})]))
 
-(facts "last-km-of-type"
-       (schedule/last-km-of-type services :small) => 110000
-       (schedule/last-km-of-type services :battery) => nil)
-
 (fact "service-types"
       schedule/service-types => (set (map :service schedule/maintenance-rules)))

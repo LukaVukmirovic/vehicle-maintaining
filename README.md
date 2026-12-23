@@ -1,10 +1,23 @@
 # vehicle-maintaining
 
-A Clojure library designed to ... well, that part is up to you.
+Aplikacija za odrzavanje vozila, servise, troskove, kilometrazu...
+Moze da radi i preko terminala (lein run cli), i preko http api-ja (lein run api) kao i oba u isto vreme (lein run)
 
-## Usage
+## meni 
+Pregled, servisi, troskovi, dodaj trosak, odrzavanje, dodaj servis, izlaz
 
-FIXME
+## api
+
+GET: 
+/summary
+/expenses
+/services
+/maintenance
+/maintenance/due
+
+POST:
+/expenses
+/services
 
 ## License
 
